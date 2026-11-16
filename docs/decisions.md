@@ -1,0 +1,94 @@
+# Design Decisions — HR_Hour_Counter
+
+A short record of key design choices and why they were made.
+Status: **Decided**, **Temporary** (revisit later), or **Open**.
+
+---
+
+## Architecture
+
+### D1. Layered structure, one responsibility per part — Decided
+Parts: `models`, `timekeeping`, `payroll`, `rules`, `storage`, `config`, `reports`, `cli`.
+Dependencies point inward toward `models`. Business logic depends on the storage *interface*, never on a concrete storage class.
+**Why:** each part has one reason to change, can be tested alone, and storage can move to the cloud without touching logic.
+
+### D2. Repository interface for storage — Decided
+JSON first, then SQLite, later cloud. The interface includes `update()` from day one, even before the edit feature exists.
+**Why:** swapping storage is a one-class change; edits later won't require changing the interface.
+
+---
+
+## Data model
+
+### D3. Shifts are made of work segments — Decided
+A `Shift` holds a list of `WorkSegment`s (task, start, end; stored in UTC).
+- Pause (freeze) closes the current segment; resume opens a new one.
+- Switching task mid-shift = close the segment, open a new one with the new task.
+- Worked time = sum of segments. Breaks are the gaps between segments.
+
+**Why:** one concept covers both breaks and task switching.
+**Rejected:** shift + list of breaks (awkward with task switches); pure event log (over-engineering for now).
+
+### D4. Pay rate belongs to the task — Decided
+Hourly pay only, with a rate per `Task` (e.g. homework pays less than a personal project). `Employee` has no rate.
+Pay is per minute, using `Decimal`, rounded once at the end.
+
+### D5. Every record has a UUID; calculated totals are never stored — Decided
+Hours, pay and balance are always computed from the raw records.
+**Why:** makes the edit feature (planned after the CLI) cheap: editing a record automatically fixes every total.
+**Exception:** weekly penalties are snapshotted at week close (see D11), so history stays fixed.
+
+### D6. Staff and task rates hardcoded for the prototype — Temporary
+Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later is a one-file change. Revisit before building the edit feature. Fake data only.
+
+---
+
+## Money, points and balance
+
+### D7. Bonuses are money, penalties are points — Decided
+Separate types: `Adjustment` (`Decimal` money) and `PenaltyPoints` (`int`).
+Bonuses hit the balance **as soon as they are earned**.
+**Why:** the type system prevents ever adding dollars to points by mistake.
+
+### D8. Points reset weekly; money penalty at a threshold — Decided (amounts Open)
+- Weeks start Monday (configurable).
+- Employees cannot choose between points and a money deduction.
+- When a week's points reach the threshold, a money penalty applies; each point above the threshold adds an extra deduction.
+- The penalty lands on the following week's balance.
+  Example: 6 points in the week of Nov 9 → −$10, so the employee starts the week of Nov 16 at −$10.
+- Threshold, base penalty and per-extra-point rate: **Open**.
+
+### D9. Running balance with early cash-out — Decided
+`balance = earnings + bonuses − money penalties − payouts`
+- The balance can go negative; the employee works back to positive.
+- Cash-out is a `Payout` record, with no limit on frequency.
+- A cash-out **can never exceed the current balance**; no cash-out at all while the balance is zero or negative (input validation).
+
+### D11. Week close is a snapshot, run as an idempotent catch-up — Decided
+When the program starts, it finds every finished week that hasn't been closed yet and closes it:
+- converts that week's points into a money penalty `Adjustment` with a reason (e.g. "week of Nov 9: 6 pts → −$10"),
+- stores a `WeekClose` record so the same week is never closed twice (idempotent: running it again changes nothing).
+
+The same catch-up step applies the break → clock-out rule (D10).
+**Why:** payroll history must not change when the rules config changes later; gives a real audit trail.
+**Rejected:** computing penalties on the fly every time (simpler, but editing the rules would silently rewrite past weeks).
+
+---
+
+## Breaks
+
+### D10. Breaks are unpaid; a long break becomes a clock-out — Decided (threshold Open)
+Because breaks are unpaid, forgetting to resume costs nothing. A break longer than a configurable threshold (e.g. 3 hours) is treated as a clock-out at the moment the break started.
+
+---
+
+## Open decisions
+- Penalty threshold, base penalty, per-extra-point rate
+- Break → clock-out threshold
+- Forgotten clock-out while a work segment is still running (D10 only covers breaks)
+- Overtime (postponed)
+- "Minimum 1 hour paid" rule: per shift, per day or per pay period? Keep configurable
+
+## Planned later
+- Edit feature: after roadmap step 5 (CLI); edits to closed or paid weeks create correction adjustments rather than changing history
+- Auth: hashed PIN per employee (roadmap step 7)

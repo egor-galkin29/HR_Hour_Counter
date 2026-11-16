@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+src/hr_hour_counter/__init__.py
+src/hr_hour_counter.egg-info/PKG-INFO
+src/hr_hour_counter.egg-info/SOURCES.txt
+src/hr_hour_counter.egg-info/dependency_links.txt
+src/hr_hour_counter.egg-info/requires.txt
+src/hr_hour_counter.egg-info/top_level.txt

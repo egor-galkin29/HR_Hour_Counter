@@ -4,6 +4,15 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 
 > 🚧 **Work in progress.** Currently building the core data models.
 
+## Implemented so far
+- **`Task` model**: a task with a name and its own hourly pay rate.
+  Input is validated when a task is created:
+  - empty or whitespace-only names → `ValueError`
+  - rate not a `Decimal` (e.g. a float) → `TypeError`
+  - NaN, infinite, or negative rate → `ValueError`
+- Each task gets a unique UUID.
+- Unit tests for all of the above (pytest).
+
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)
@@ -13,16 +22,24 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 - Local storage first, cloud sync later
 
 ## Tech
-Python 3.12 · pytest · ruff · SQLite (planned)
+Python 3.12+ · pytest · ruff · SQLite (planned)
 
 ## Roadmap
-- [ ] Data models and hour calculation
+- [ ] Data models and hour calculation *(in progress: `Task` done)*
 - [ ] Time entries (start/stop, tasks)
 - [ ] Bonus and penalty rules engine
 - [ ] Local persistence + repository interface
 - [ ] CLI + reports
 - [ ] Tests, README, CI
 - [ ] Cloud sync + auth
+
+## Setup
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -e ".[dev]"
+
+## Running tests
+    pytest -v
 
 ## Design decisions
 See [docs/decisions.md](docs/decisions.md).

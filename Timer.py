@@ -10,7 +10,7 @@ while True:
     if command == "start":
         if start_time is not None:
             print("timer is already running")
-            continue 
+            continue
         start_time = datetime.now(timezone.utc)
         print(f"Started at {start_time} UTC")
     elif command == "stop" or command == "status":
@@ -25,10 +25,9 @@ while True:
         print(f"Worked {hours}h and {minuts}m")
         if command == "stop":
             start_time = None
-    
+
     elif command == "exit":
         break
 
     else:
         print("Wrong command, try again")
-    

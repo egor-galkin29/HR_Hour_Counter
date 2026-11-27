@@ -16,6 +16,8 @@ class Task:
 
     def __post_init__(self) -> None:
         """Validate the task's data when it is created."""
+        if not isinstance(self.name, str):
+            raise TypeError("Task name must be str")
         if not self.name.strip():
             raise ValueError("Task name cannot be empty")
         if not isinstance(self.hourly_rate, Decimal):
@@ -55,3 +57,18 @@ class WorkSegment:
     def duration(self) -> timedelta:
         """Return how long the segment lasted, as timedelta."""
         return self.end - self.start
+
+
+@dataclass(frozen=True)
+class Employee:
+    """An employee, with name and unique id."""
+
+    name: str
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        """Validate the employee's data when it is created."""
+        if not isinstance(self.name, str):
+            raise TypeError("Employee's name must be a string")
+        if not self.name.strip():
+            raise ValueError("Employee's name cannot be empty")

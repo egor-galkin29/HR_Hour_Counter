@@ -21,6 +21,8 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   - Overnight shifts (crossing midnight) are supported.
 - `duration()` returns how long the segment lasted (`timedelta`), including overnight shifts.
 
+- **`Employee` model**: name and unique ID (no pay rate; pay belongs to tasks). Names must be non-empty strings.
+
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)

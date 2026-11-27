@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 import pytest
-from hr_hour_counter.models import Task, WorkSegment
+from hr_hour_counter.models import Task, WorkSegment, Employee
 from datetime import datetime, timezone, timedelta
 
 TASK = Task(name="Homework", hourly_rate=Decimal("12"))
@@ -15,6 +15,11 @@ def test_task_created_with_valid_data() -> None:
     task = Task(name="Homework", hourly_rate=Decimal("12.50"))
     assert task.name == "Homework"
     assert task.hourly_rate == Decimal("12.50")
+
+
+def test_task_rejects_Wrong_type_name() -> None:
+    with pytest.raises(TypeError):
+        Task(name=12, hourly_rate=Decimal("12.50"))
 
 
 def test_task_rejects_empty_name() -> None:
@@ -116,3 +121,25 @@ def test_segment_duration_partial_hour() -> None:
     end = datetime(2026, 11, 25, 9, 45, tzinfo=timezone.utc)
     segment = WorkSegment(task=TASK, start=start, end=end)
     assert segment.duration() == timedelta(minutes=45)
+
+
+# Employee tests
+def test_employee_created_with_valid_data() -> None:
+    employee = Employee(name="Kevin")
+    assert employee.name == "Kevin"
+
+
+def test_employee_rejects_Wrong_type_name() -> None:
+    with pytest.raises(TypeError):
+        Employee(name=12)
+
+
+def test_emoployee_rejects_empty_name() -> None:
+    with pytest.raises(ValueError):
+        Employee(name=" ")
+
+
+def test_each_employee_gets_unique_id() -> None:
+    employee1 = Employee(name="Kevin")
+    employee2 = Employee(name="Kevin")
+    assert employee1.id != employee2.id

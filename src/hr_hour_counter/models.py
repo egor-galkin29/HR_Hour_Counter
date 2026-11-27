@@ -1,6 +1,7 @@
 """Data models for HR_Hour_Counter"""
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -25,3 +26,28 @@ class Task:
             raise ValueError("hourly_rate must be a finite number")
         if self.hourly_rate < 0:
             raise ValueError("hourly_rate cannot be negative")
+
+
+@dataclass(frozen=True)
+class WorkSegment:
+    """One continuous stretch of work on a single task."""
+
+    task: Task
+    start: datetime
+    end: datetime
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        """Validate the work segment's data when it is created."""
+        if not isinstance(self.task, Task):
+            raise TypeError(f"task must be Task, got {type(self.task).__name__}")
+        if not isinstance(self.start, datetime):
+            raise TypeError(f"start must be datetime, got {type(self.start).__name__}")
+        if not isinstance(self.end, datetime):
+            raise TypeError(f"end must be datetime, got {type(self.end).__name__}")
+        if self.start.tzinfo is None:
+            raise ValueError("start must be timezone-aware")
+        if self.end.tzinfo is None:
+            raise ValueError("end must be timezone-aware")
+        if self.end <= self.start:
+            raise ValueError("end must be after start")

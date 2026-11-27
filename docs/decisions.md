@@ -41,6 +41,11 @@ Hours, pay and balance are always computed from the raw records.
 ### D6. Staff and task rates hardcoded for the prototype — Temporary
 Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later is a one-file change. Revisit before building the edit feature. Fake data only.
 
+### D12. A `WorkSegment` is always complete (`end` is required) — Decided
+`WorkSegment.end` is a required `datetime`, never `None`. A segment that is still running is not a `WorkSegment` yet: the timekeeping layer keeps track of the open start time and creates the `WorkSegment` only when the segment ends.
+**Why:** the model stays simple, and duration/pay math never has to handle a missing end. A forgotten clock-out becomes a timekeeping problem, not a data-model problem.
+**Rejected:** `end: datetime | None` (one class for running and finished segments, but every calculation would need a `None` check).
+
 ---
 
 ## Money, points and balance
@@ -85,7 +90,7 @@ Because breaks are unpaid, forgetting to resume costs nothing. A break longer th
 ## Open decisions
 - Penalty threshold, base penalty, per-extra-point rate
 - Break → clock-out threshold
-- Forgotten clock-out while a work segment is still running (D10 only covers breaks)
+- Forgotten clock-out while a work segment is still running (D10 only covers breaks; per D12 this is handled in the timekeeping layer)
 - Overtime (postponed)
 - "Minimum 1 hour paid" rule: per shift, per day or per pay period? Keep configurable
 

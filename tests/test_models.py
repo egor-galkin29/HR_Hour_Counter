@@ -2,9 +2,15 @@
 
 from decimal import Decimal
 import pytest
-from hr_hour_counter.models import Task
+from hr_hour_counter.models import Task, WorkSegment
+from datetime import datetime, timezone
+
+TASK = Task(name="Homework", hourly_rate=Decimal("12"))
+START = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
+END = datetime(2026, 11, 25, 11, 0, tzinfo=timezone.utc)
 
 
+# Task tests
 def test_task_created_with_valid_data() -> None:
     task = Task(name="Homework", hourly_rate=Decimal("12.50"))
     assert task.name == "Homework"
@@ -35,3 +41,58 @@ def test_each_task_gets_unique_id() -> None:
     task1 = Task(name="Homework", hourly_rate=Decimal("10"))
     task2 = Task(name="Homework", hourly_rate=Decimal("10"))
     assert task1.id != task2.id
+
+
+# WorkSegment tests
+def test_segment_created_with_valid_data() -> None:
+    segment = WorkSegment(task=TASK, start=START, end=END)
+    assert segment.task == TASK
+    assert segment.start == START
+    assert segment.end == END
+
+
+def test_segment_reject_wrong_task() -> None:
+    with pytest.raises(TypeError):
+        WorkSegment(task=" ", start=START, end=END)
+
+
+def test_segment_reject_non_datetime_start() -> None:
+    with pytest.raises(TypeError):
+        WorkSegment(task=TASK, start="", end=END)
+
+
+def test_segment_reject_non_datetime_end() -> None:
+    with pytest.raises(TypeError):
+        WorkSegment(task=TASK, start=START, end="")
+
+
+def test_segment_reject_naive_start() -> None:
+    with pytest.raises(ValueError):
+        WorkSegment(task=TASK, start=datetime(2026, 11, 25, 9, 0), end=END)
+
+
+def test_segment_reject_naive_end() -> None:
+    with pytest.raises(ValueError):
+        WorkSegment(task=TASK, start=START, end=datetime(2026, 11, 25, 9, 0))
+
+
+def test_segment_reject_end_before_start() -> None:
+    with pytest.raises(ValueError):
+        WorkSegment(
+            task=TASK,
+            start=START,
+            end=datetime(2026, 11, 25, 8, 0, tzinfo=timezone.utc),
+        )
+
+
+def test_segment_reject_end_equals_start() -> None:
+    with pytest.raises(ValueError):
+        WorkSegment(task=TASK, start=START, end=START)
+
+
+def test_segment_overnight_shift() -> None:
+    start = datetime(2026, 11, 25, 22, 0, tzinfo=timezone.utc)
+    end = datetime(2026, 11, 26, 6, 0, tzinfo=timezone.utc)
+    segment = WorkSegment(task=TASK, start=start, end=end)
+    assert segment.start == start
+    assert segment.end == end

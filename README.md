@@ -13,6 +13,13 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 - Each task gets a unique UUID.
 - Unit tests for all of the above (pytest).
 
+- **`WorkSegment` model**: one continuous stretch of work on a single task.
+  Validated on creation:
+  - `task` must be a `Task`; `start`/`end` must be datetimes → `TypeError`
+  - `start`/`end` must be timezone-aware (UTC) → `ValueError`
+  - `end` must be after `start` (zero-length segments rejected) → `ValueError`
+  - Overnight shifts (crossing midnight) are supported.
+
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)

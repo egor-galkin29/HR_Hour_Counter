@@ -3,11 +3,11 @@
 from decimal import Decimal
 import pytest
 from hr_hour_counter.models import Task, WorkSegment
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 TASK = Task(name="Homework", hourly_rate=Decimal("12"))
 START = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
-END = datetime(2026, 11, 25, 11, 0, tzinfo=timezone.utc)
+END = datetime(2026, 11, 25, 17, 0, tzinfo=timezone.utc)
 
 
 # Task tests
@@ -96,3 +96,23 @@ def test_segment_overnight_shift() -> None:
     segment = WorkSegment(task=TASK, start=start, end=end)
     assert segment.start == start
     assert segment.end == end
+
+
+# Duration method tests
+def test_segment_duration_normal_shift() -> None:
+    segment = WorkSegment(task=TASK, start=START, end=END)
+    assert segment.duration() == timedelta(hours=8)
+
+
+def test_segment_duration_overnight_shift() -> None:
+    start = datetime(2026, 11, 25, 22, 0, tzinfo=timezone.utc)
+    end = datetime(2026, 11, 26, 6, 0, tzinfo=timezone.utc)
+    segment = WorkSegment(task=TASK, start=start, end=end)
+    assert segment.duration() == timedelta(hours=8)
+
+
+def test_segment_duration_partial_hour() -> None:
+    start = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
+    end = datetime(2026, 11, 25, 9, 45, tzinfo=timezone.utc)
+    segment = WorkSegment(task=TASK, start=start, end=end)
+    assert segment.duration() == timedelta(minutes=45)

@@ -1,7 +1,7 @@
 """Data models for HR_Hour_Counter"""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -51,3 +51,7 @@ class WorkSegment:
             raise ValueError("end must be timezone-aware")
         if self.end <= self.start:
             raise ValueError("end must be after start")
+
+    def duration(self) -> timedelta:
+        """Return how long the segment lasted, as timedelta."""
+        return self.end - self.start

@@ -19,6 +19,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   - `start`/`end` must be timezone-aware (UTC) → `ValueError`
   - `end` must be after `start` (zero-length segments rejected) → `ValueError`
   - Overnight shifts (crossing midnight) are supported.
+- `duration()` returns how long the segment lasted (`timedelta`), including overnight shifts.
 
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift

@@ -29,7 +29,7 @@ def test_task_created_with_valid_data() -> None:
     assert task.hourly_rate == Decimal("12.50")
 
 
-def test_task_rejects_Wrong_type_name() -> None:
+def test_task_rejects_wrong_type_name() -> None:
     with pytest.raises(TypeError):
         Task(name=12, hourly_rate=Decimal("12.50"))
 
@@ -115,7 +115,7 @@ def test_segment_overnight_shift() -> None:
     assert segment.end == end
 
 
-# Duration method tests
+# WorkSegment.duration test
 def test_segment_duration_normal_shift() -> None:
     segment = WorkSegment(task=TASK, start=START, end=END)
     assert segment.duration() == timedelta(hours=8)
@@ -218,3 +218,36 @@ def test_shift_rejects_overlapping_after_first_segment() -> None:
             employee=EMPLOYEE,
             segments=(make_segment(9, 11), make_segment(14, 16), make_segment(15, 18)),
         )
+
+
+# Shift.worked_time tests
+def test_worked_time_one_segment() -> None:
+    segment = make_segment(9, 12)
+    shift = Shift(employee=EMPLOYEE, segments=(segment,))
+    assert shift.worked_time() == timedelta(hours=3)
+
+
+def test_worked_time_one_hour_break() -> None:
+    segments = (
+        make_segment(9, 12),
+        make_segment(13, 17),
+    )
+    shift = Shift(employee=EMPLOYEE, segments=segments)
+    assert shift.worked_time() == timedelta(hours=7)
+
+
+def test_worked_time_touching_segments() -> None:
+    segments = (
+        make_segment(9, 12),
+        make_segment(12, 14),
+    )
+    shift = Shift(employee=EMPLOYEE, segments=segments)
+    assert shift.worked_time() == timedelta(hours=5)
+
+
+def test_worked_time_overnight_shift() -> None:
+    start = datetime(2026, 11, 25, 22, 0, tzinfo=UTC)
+    end = datetime(2026, 11, 26, 2, 0, tzinfo=UTC)
+    segment = WorkSegment(task=TASK, start=start, end=end)
+    shift = Shift(employee=EMPLOYEE, segments=(segment,))
+    assert shift.worked_time() == timedelta(hours=4)

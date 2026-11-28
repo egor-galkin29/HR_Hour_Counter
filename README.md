@@ -2,7 +2,7 @@
 
 A Python app that tracks employee work hours by task, with a bonus and penalty system.
 
-> 🚧 **Work in progress.** Currently building the core data models.
+> 🚧 **Work in progress.** Currently building: time entries (clock in/out).
 
 ## Implemented so far
 - **`Task` model**: a task with a name and its own hourly pay rate.
@@ -28,6 +28,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   `WorkSegment`s (stored as an immutable tuple). Segments must be in
   time order and must not overlap; touching segments (task switches)
   are allowed.
+    - `worked_time()` returns total time worked (breaks excluded) as a `timedelta`.
 
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift
@@ -41,7 +42,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 Python 3.12+ · pytest · ruff · SQLite (planned)
 
 ## Roadmap
-- [ ] Data models and hour calculation *(in progress: `Task`, `WorkSegment`, `Employee`, `Shift` done)*
+- [x] Data models and hour calculation *(in progress: `Task`, `WorkSegment`, `Employee`, `Shift` done)*
 - [ ] Time entries (start/stop, tasks)
 - [ ] Bonus and penalty rules engine
 - [ ] Local persistence + repository interface

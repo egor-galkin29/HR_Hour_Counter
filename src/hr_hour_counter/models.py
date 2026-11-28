@@ -97,3 +97,11 @@ class Shift:
         for previous, current in pairwise(self.segments):
             if current.start < previous.end:
                 raise ValueError("segments must be in time order and must not overlap")
+
+    def worked_time(self) -> timedelta:
+        """Return the total time worked (breaks excluded), as a timedelta."""
+
+        total = timedelta()
+        for segment in self.segments:
+            total += segment.duration()
+        return total

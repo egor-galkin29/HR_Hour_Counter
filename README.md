@@ -10,6 +10,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   - empty or whitespace-only names → `ValueError`
   - rate not a `Decimal` (e.g. a float) → `TypeError`
   - NaN, infinite, or negative rate → `ValueError`
+  - name not a string → `TypeError`
 - Each task gets a unique UUID.
 - Unit tests for all of the above (pytest).
 
@@ -23,6 +24,11 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 
 - **`Employee` model**: name and unique ID (no pay rate; pay belongs to tasks). Names must be non-empty strings.
 
+- **`Shift` model**: one employee's work session, made of one or more
+  `WorkSegment`s (stored as an immutable tuple). Segments must be in
+  time order and must not overlap; touching segments (task switches)
+  are allowed.
+
 ## Planned features
 - Clock in/out with pause (unpaid breaks) and task switching mid-shift
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)
@@ -35,7 +41,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 Python 3.12+ · pytest · ruff · SQLite (planned)
 
 ## Roadmap
-- [ ] Data models and hour calculation *(in progress: `Task` done)*
+- [ ] Data models and hour calculation *(in progress: `Task`, `WorkSegment`, `Employee`, `Shift` done)*
 - [ ] Time entries (start/stop, tasks)
 - [ ] Bonus and penalty rules engine
 - [ ] Local persistence + repository interface

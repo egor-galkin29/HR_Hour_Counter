@@ -1,13 +1,25 @@
 """Tests for the data models."""
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+
 import pytest
-from hr_hour_counter.models import Task, WorkSegment, Employee
-from datetime import datetime, timezone, timedelta
+
+from hr_hour_counter.models import Employee, Shift, Task, WorkSegment
 
 TASK = Task(name="Homework", hourly_rate=Decimal("12"))
-START = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
-END = datetime(2026, 11, 25, 17, 0, tzinfo=timezone.utc)
+START = datetime(2026, 11, 25, 9, 0, tzinfo=UTC)
+END = datetime(2026, 11, 25, 17, 0, tzinfo=UTC)
+EMPLOYEE = Employee(name="Kevin")
+
+
+def make_segment(start_hour: int, end_hour: int) -> WorkSegment:
+    """Create a segment on Nov 25, 2026 between two whole hours (UTC)."""
+    return WorkSegment(
+        task=TASK,
+        start=datetime(2026, 11, 25, start_hour, 0, tzinfo=UTC),
+        end=datetime(2026, 11, 25, end_hour, 0, tzinfo=UTC),
+    )
 
 
 # Task tests
@@ -86,7 +98,7 @@ def test_segment_reject_end_before_start() -> None:
         WorkSegment(
             task=TASK,
             start=START,
-            end=datetime(2026, 11, 25, 8, 0, tzinfo=timezone.utc),
+            end=datetime(2026, 11, 25, 8, 0, tzinfo=UTC),
         )
 
 
@@ -96,8 +108,8 @@ def test_segment_reject_end_equals_start() -> None:
 
 
 def test_segment_overnight_shift() -> None:
-    start = datetime(2026, 11, 25, 22, 0, tzinfo=timezone.utc)
-    end = datetime(2026, 11, 26, 6, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 11, 25, 22, 0, tzinfo=UTC)
+    end = datetime(2026, 11, 26, 6, 0, tzinfo=UTC)
     segment = WorkSegment(task=TASK, start=start, end=end)
     assert segment.start == start
     assert segment.end == end
@@ -110,15 +122,15 @@ def test_segment_duration_normal_shift() -> None:
 
 
 def test_segment_duration_overnight_shift() -> None:
-    start = datetime(2026, 11, 25, 22, 0, tzinfo=timezone.utc)
-    end = datetime(2026, 11, 26, 6, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 11, 25, 22, 0, tzinfo=UTC)
+    end = datetime(2026, 11, 26, 6, 0, tzinfo=UTC)
     segment = WorkSegment(task=TASK, start=start, end=end)
     assert segment.duration() == timedelta(hours=8)
 
 
 def test_segment_duration_partial_hour() -> None:
-    start = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
-    end = datetime(2026, 11, 25, 9, 45, tzinfo=timezone.utc)
+    start = datetime(2026, 11, 25, 9, 0, tzinfo=UTC)
+    end = datetime(2026, 11, 25, 9, 45, tzinfo=UTC)
     segment = WorkSegment(task=TASK, start=start, end=end)
     assert segment.duration() == timedelta(minutes=45)
 
@@ -129,12 +141,12 @@ def test_employee_created_with_valid_data() -> None:
     assert employee.name == "Kevin"
 
 
-def test_employee_rejects_Wrong_type_name() -> None:
+def test_employee_rejects_wrong_type_name() -> None:
     with pytest.raises(TypeError):
         Employee(name=12)
 
 
-def test_emoployee_rejects_empty_name() -> None:
+def test_employee_rejects_empty_name() -> None:
     with pytest.raises(ValueError):
         Employee(name=" ")
 
@@ -143,3 +155,66 @@ def test_each_employee_gets_unique_id() -> None:
     employee1 = Employee(name="Kevin")
     employee2 = Employee(name="Kevin")
     assert employee1.id != employee2.id
+
+
+# Shift tests
+def test_shift_one_segment() -> None:
+    segment = make_segment(start_hour=9, end_hour=12)
+    segments = (segment,)
+    shift = Shift(employee=EMPLOYEE, segments=segments)
+    assert shift.employee == EMPLOYEE
+    assert shift.segments == segments
+
+
+def test_shift_two_segments_gap() -> None:
+    segment1 = make_segment(start_hour=9, end_hour=12)
+    segment2 = make_segment(start_hour=13, end_hour=14)
+    segments = (segment1, segment2)
+    shift = Shift(employee=EMPLOYEE, segments=segments)
+    assert shift.segments == segments
+
+
+def test_shift_two_segments_touching() -> None:
+    segment1 = make_segment(start_hour=9, end_hour=12)
+    segment2 = make_segment(start_hour=12, end_hour=14)
+    segments = (segment1, segment2)
+    shift = Shift(employee=EMPLOYEE, segments=segments)
+    assert shift.segments == segments
+
+
+def test_shift_rejects_not_employee() -> None:
+    with pytest.raises(TypeError):
+        Shift(employee=None, segments=(make_segment(9, 12),))
+
+
+def test_shift_rejects_segments_list() -> None:
+    with pytest.raises(TypeError):
+        Shift(employee=EMPLOYEE, segments=[make_segment(9, 12)])
+
+
+def test_shift_rejects_empty_tuple() -> None:
+    with pytest.raises(ValueError):
+        Shift(employee=EMPLOYEE, segments=tuple())
+
+
+def test_shift_rejects_tuple_with_non_segment() -> None:
+    with pytest.raises(TypeError):
+        Shift(employee=EMPLOYEE, segments=(make_segment(9, 12), "x"))
+
+
+def test_shift_rejects_overlapping_segments() -> None:
+    with pytest.raises(ValueError):
+        Shift(employee=EMPLOYEE, segments=(make_segment(9, 12), make_segment(11, 14)))
+
+
+def test_shift_rejects_wrong_order_segments() -> None:
+    with pytest.raises(ValueError):
+        Shift(employee=EMPLOYEE, segments=(make_segment(20, 22), make_segment(11, 14)))
+
+
+def test_shift_rejects_overlapping_after_first_segment() -> None:
+    with pytest.raises(ValueError):
+        Shift(
+            employee=EMPLOYEE,
+            segments=(make_segment(9, 11), make_segment(14, 16), make_segment(15, 18)),
+        )

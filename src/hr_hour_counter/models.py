@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from uuid import UUID, uuid4
 
 
@@ -72,3 +73,27 @@ class Employee:
             raise TypeError("Employee's name must be a string")
         if not self.name.strip():
             raise ValueError("Employee's name cannot be empty")
+
+
+@dataclass(frozen=True)
+class Shift:
+    """One employee's work session, made of one or more work segments."""
+
+    employee: Employee
+    segments: tuple[WorkSegment, ...]
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        """Validate the shift's data when it is created."""
+        if not isinstance(self.employee, Employee):
+            raise TypeError("employee must be Employee type")
+        if not isinstance(self.segments, tuple):
+            raise TypeError("segments must be a tuple")
+        if not self.segments:
+            raise ValueError("segments cannot be empty")
+        for segment in self.segments:
+            if not isinstance(segment, WorkSegment):
+                raise TypeError("Items in segments must be type WorkSegment")
+        for previous, current in pairwise(self.segments):
+            if current.start < previous.end:
+                raise ValueError("segments must be in time order and must not overlap")

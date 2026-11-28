@@ -46,6 +46,15 @@ Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later 
 **Why:** the model stays simple, and duration/pay math never has to handle a missing end. A forgotten clock-out becomes a timekeeping problem, not a data-model problem.
 **Rejected:** `end: datetime | None` (one class for running and finished segments, but every calculation would need a `None` check).
 
+### D13. A `Shift` is complete, ordered and overlap-free — Decided
+`Shift` holds an `employee` and a **tuple** of `WorkSegment`s (not a list: `frozen=True` does not stop a list from being changed after validation).
+- A shift must have **at least one** segment; an empty shift is rejected.
+- Segments must be in time order and must not overlap. One rule checks both: for each pair of neighbors, `next.start >= previous.end`. Touching segments (`next.start == previous.end`, e.g. a task switch) are allowed.
+- Like `WorkSegment` (D12), a `Shift` is a complete record; a shift in progress lives in the timekeeping layer.
+
+**Why:** worked time is the sum of the segments, so an overlap would count the same minutes twice and overpay. The normal clock-in/out flow can't create overlaps, but edits, stored data and bugs can, so the model checks anyway (defense in depth). Out-of-order input means a bug upstream, so it is rejected rather than silently fixed.
+**Rejected:** sorting segments inside `Shift` (hides bugs and needs a workaround in a frozen dataclass); allowing empty shifts.
+
 ---
 
 ## Money, points and balance

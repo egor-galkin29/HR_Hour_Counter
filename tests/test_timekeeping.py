@@ -3,6 +3,8 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
+
 from hr_hour_counter.models import Employee, Task
 from hr_hour_counter.timekeeping import ActiveShift
 
@@ -17,3 +19,33 @@ def test_clock_in_start_working() -> None:
     assert active.current_task == TASK
     assert active.current_start == NOW
     assert active.segments == []
+
+
+def test_active_shift_rejects_non_employee() -> None:
+    with pytest.raises(TypeError):
+        ActiveShift(employee=" ", current_task=TASK, current_start=NOW)
+
+
+def test_active_shift_rejects_non_task() -> None:
+    with pytest.raises(TypeError):
+        ActiveShift(employee=EMPLOYEE, current_task=" ", current_start=NOW)
+
+
+def test_active_shift_rejects_non_datetime_start() -> None:
+    with pytest.raises(TypeError):
+        ActiveShift(employee=EMPLOYEE, current_task=TASK, current_start=" ")
+
+
+def test_active_shift_rejects_naive_start() -> None:
+    with pytest.raises(ValueError):
+        ActiveShift(
+            employee=EMPLOYEE,
+            current_task=TASK,
+            current_start=datetime(2026, 11, 26, 9, 0),
+        )
+
+
+def test_active_shift_allows_on_break() -> None:
+    active = ActiveShift(employee=EMPLOYEE, current_task=None, current_start=None)
+    assert active.current_task is None
+    assert active.current_start is None

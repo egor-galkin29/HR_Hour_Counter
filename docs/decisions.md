@@ -57,6 +57,21 @@ Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later 
 
 ---
 
+## Timekeeping
+
+### D14. A shift in progress is a mutable `ActiveShift` state machine — Decided
+`timekeeping.py` has a regular (not frozen) dataclass `ActiveShift` holding the employee, a list of finished `WorkSegment`s, and the current task and start time (both `None` while on break).
+- States: clocked out (no `ActiveShift` exists), working, on break.
+- Allowed moves: clock in → working; working → pause / switch task / clock out; on break → resume / clock out. Any other action raises an error.
+- `clock_out()` returns a frozen `Shift`. Clocking out while on break ends the shift at the end of the last segment (breaks are unpaid, D10).
+- Every method takes `now: datetime` as a parameter instead of calling `datetime.now()` (injected clock), so tests are repeatable.
+- The state holds only plain fields, so it can be saved between CLI runs in roadmap step 4.
+
+**Why:** all transition rules live in one readable class; records are mutable only while in progress and frozen once finished.
+**Rejected:** frozen state + pure functions (cleaner, but more boilerplate and forgetting `state = ...` silently loses an action); event log (already rejected in D3).
+
+---
+
 ## Money, points and balance
 
 ### D7. Bonuses are money, penalties are points — Decided

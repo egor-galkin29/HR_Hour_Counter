@@ -10,6 +10,7 @@ from hr_hour_counter.timekeeping import ActiveShift, ShiftStateError
 
 EMPLOYEE = Employee(name="Kevin")
 TASK = Task(name="Homework", hourly_rate=Decimal("12"))
+OTHER_TASK = Task(name="Project", hourly_rate=Decimal("20"))
 NOW = datetime(2026, 11, 26, 9, 0, tzinfo=UTC)
 EARLIER = datetime(2026, 11, 26, 8, 0, tzinfo=UTC)
 LATER = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
@@ -89,3 +90,41 @@ def test_active_shift_rejects_pausing_before_start() -> None:
     assert active.current_task == TASK
     assert active.current_start == NOW
     assert len(active.segments) == 0
+
+
+def test_resume_updates_task_and_start() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EARLIER)
+    active.pause(NOW)
+    active.resume(OTHER_TASK, LATER)
+    assert active.current_task == OTHER_TASK
+    assert active.current_start == LATER
+    assert len(active.segments) == 1
+
+
+def test_resume_rejects_while_working() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EARLIER)
+    with pytest.raises(ShiftStateError):
+        active.resume(OTHER_TASK, NOW)
+
+
+def test_resume_rejects_with_non_task() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EARLIER)
+    active.pause(NOW)
+    with pytest.raises(TypeError):
+        active.resume("x", LATER)
+
+
+def test_resume_rejects_naive_datetime() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EARLIER)
+    active.pause(NOW)
+    with pytest.raises(ValueError):
+        active.resume(OTHER_TASK, datetime(2026, 11, 26, 12, 0))
+
+
+def test_resume_rejects_now_before_end() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EARLIER)
+    active.pause(NOW)
+    with pytest.raises(ValueError):
+        active.resume(OTHER_TASK, EARLIER)
+    assert active.current_task is None
+    assert active.current_start is None

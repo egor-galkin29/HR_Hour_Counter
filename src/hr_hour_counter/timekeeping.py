@@ -48,3 +48,20 @@ class ActiveShift:
         self.segments.append(segment)
         self.current_task = None
         self.current_start = None
+
+    def resume(self, task: Task, now: datetime) -> None:
+        """Open new segment at now and leave the break."""
+
+        if self.current_start is not None:
+            raise ShiftStateError("Cannot resume: already working")
+        if not isinstance(task, Task):
+            raise TypeError("'task' must be type Task")
+        if not isinstance(now, datetime):
+            raise TypeError("'now' must be type datetime")
+        if now.tzinfo is None:
+            raise ValueError("'now' must be aware: must have timezone info")
+        if self.segments and self.segments[-1].end > now:
+            raise ValueError("'now' must be after 'end' of last segment")
+
+        self.current_task = task
+        self.current_start = now

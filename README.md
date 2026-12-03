@@ -40,6 +40,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 - **Timekeeping** (in progress): `ActiveShift` tracks a shift while it is running.
   - `clock_in()` starts a shift for an employee on a task.
   - `pause()` closes the running segment and starts an unpaid break.
+  - `resume()` ends the break and starts a new segment, possibly on a different task.
 
 ## Tech
 Python 3.12+ · pytest · ruff · SQLite (planned)

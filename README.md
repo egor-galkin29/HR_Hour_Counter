@@ -39,6 +39,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
 - Local storage first, cloud sync later
 - **Timekeeping** (in progress): `ActiveShift` tracks a shift while it is running.
   - `clock_in()` starts a shift for an employee on a task.
+  - `pause()` closes the running segment and starts an unpaid break.
 
 ## Tech
 Python 3.12+ · pytest · ruff · SQLite (planned)

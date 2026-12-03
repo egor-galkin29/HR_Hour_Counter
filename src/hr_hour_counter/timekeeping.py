@@ -5,6 +5,10 @@ from typing import Self
 from hr_hour_counter.models import Employee, Task, WorkSegment
 
 
+class ShiftStateError(Exception):
+    """Raised when an action is not allowed in the shift's current state."""
+
+
 @dataclass
 class ActiveShift:
     """One employee's shift while it is still running; becomes a Shift at clock-out."""
@@ -34,3 +38,13 @@ class ActiveShift:
     def clock_in(cls, employee: Employee, task: Task, now: datetime) -> Self:
         """Start a new shift: the employee begins working on a task at 'now'."""
         return cls(employee=employee, current_task=task, current_start=now)
+
+    def pause(self, now: datetime) -> None:
+        """Close the running segment at now and go on break."""
+
+        if self.current_task is None:
+            raise ShiftStateError("Cannot pause: already on break")
+        segment = WorkSegment(task=self.current_task, start=self.current_start, end=now)
+        self.segments.append(segment)
+        self.current_task = None
+        self.current_start = None

@@ -15,7 +15,7 @@ class ActiveShift:
     segments: list[WorkSegment] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        """Validate field types and that current_start is timezone-aware."""
+        """Validate field types, timezone, and that task and start are set together."""
         if not isinstance(self.employee, Employee):
             raise TypeError("'employee' must be type Employee")
         if not isinstance(self.current_task, Task) and self.current_task is not None:
@@ -27,6 +27,8 @@ class ActiveShift:
             raise TypeError("'current_start' must be either type datetime or None")
         if self.current_start is not None and self.current_start.tzinfo is None:
             raise ValueError("'current_start' must have timezone")
+        if (self.current_task is None) != (self.current_start is None):
+            raise ValueError("Both task and start must have value or both be none")
 
     @classmethod
     def clock_in(cls, employee: Employee, task: Task, now: datetime) -> Self:

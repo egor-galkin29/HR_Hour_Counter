@@ -1,4 +1,4 @@
-"""Test for the timekeeping layer."""
+"""Tests for the timekeeping layer."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -49,3 +49,13 @@ def test_active_shift_allows_on_break() -> None:
     active = ActiveShift(employee=EMPLOYEE, current_task=None, current_start=None)
     assert active.current_task is None
     assert active.current_start is None
+
+
+def test_active_shift_rejects_task_no_start() -> None:
+    with pytest.raises(ValueError):
+        ActiveShift(employee=EMPLOYEE, current_task=TASK, current_start=None)
+
+
+def test_active_shift_rejects_start_no_task() -> None:
+    with pytest.raises(ValueError):
+        ActiveShift(employee=EMPLOYEE, current_task=None, current_start=NOW)

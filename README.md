@@ -30,24 +30,30 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   are allowed.
     - `worked_time()` returns total time worked (breaks excluded) as a `timedelta`.
 
+- **Timekeeping** (in progress): `ActiveShift` tracks a shift while it is running.
+  - `clock_in()` starts a shift for an employee on a task.
+  - `pause()` closes the running segment and starts an unpaid break.
+  - `resume()` ends the break and starts a new segment, possibly on a different task.
+  - `switch_task()` closes the current segment and starts a new one on another task
+    (switching to the same task is allowed).
+  - `clock_out()` ends the shift and returns a finished `Shift`. Clocking out on a
+    break ends the shift when the break started (breaks are unpaid).
+  - Invalid actions (e.g. pausing while on break) raise `ShiftStateError`; bad input
+    never leaves a half-finished state.
+
 ## Planned features
-- Clock in/out with pause (unpaid breaks) and task switching mid-shift
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)
 - Bonuses in money; penalties in points that convert to money weekly
 - Running balance with early cash-out
 - Audit trail for every adjustment
 - Local storage first, cloud sync later
-- **Timekeeping** (in progress): `ActiveShift` tracks a shift while it is running.
-  - `clock_in()` starts a shift for an employee on a task.
-  - `pause()` closes the running segment and starts an unpaid break.
-  - `resume()` ends the break and starts a new segment, possibly on a different task.
 
 ## Tech
 Python 3.12+ · pytest · ruff · SQLite (planned)
 
 ## Roadmap
-- [x] Data models and hour calculation *(in progress: `Task`, `WorkSegment`, `Employee`, `Shift` done)*
-- [ ] Time entries (start/stop, tasks)
+- [x] Data models and hour calculation (`Task`, `WorkSegment`, `Employee`, `Shift`)
+- [ ] Time entries (start/stop, tasks) *(in progress: `ActiveShift` done)*
 - [ ] Bonus and penalty rules engine
 - [ ] Local persistence + repository interface
 - [ ] CLI + reports

@@ -162,3 +162,42 @@ def test_clock_out_rejects_now_before_current_start() -> None:
     active = ActiveShift.clock_in(EMPLOYEE, TASK, NINE_AM)
     with pytest.raises(ValueError):
         active.clock_out(EIGHT_AM)
+
+
+def test_switch_task_while_working() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    active.switch_task(OTHER_TASK, TEN_AM)
+    assert active.segments[0].end == TEN_AM
+    assert active.current_task == OTHER_TASK
+    assert active.current_start == TEN_AM
+    assert len(active.segments) == 1
+    assert active.segments[0].task == TASK  # the OLD task
+
+
+def test_switch_task_rejects_while_on_break() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    active.pause(NINE_AM)
+    with pytest.raises(ShiftStateError):
+        active.switch_task(OTHER_TASK, TEN_AM)
+
+
+def test_switch_task_rejects_non_task() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    with pytest.raises(TypeError):
+        active.switch_task("x", TEN_AM)
+    assert active.current_task == TASK
+    assert len(active.segments) == 0
+
+
+def test_switch_task_rejects_now_before_current_start() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, NINE_AM)
+    with pytest.raises(ValueError):
+        active.switch_task(OTHER_TASK, EIGHT_AM)
+
+
+def test_switch_task_allows_same_task() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    active.switch_task(TASK, TEN_AM)
+    assert len(active.segments) == 1
+    assert active.current_task == TASK
+    assert active.current_start == TEN_AM

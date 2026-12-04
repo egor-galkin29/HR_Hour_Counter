@@ -73,3 +73,12 @@ class ActiveShift:
             self.pause(now)
 
         return Shift(employee=self.employee, segments=tuple(self.segments))
+
+    def switch_task(self, task: Task, now: datetime) -> None:
+        """Close the current segment at `now` and start a new one on `task`."""
+        if self.current_task is None:
+            raise ShiftStateError("Must be working before switching tasks")
+        if not isinstance(task, Task):
+            raise TypeError("'task' must be type Task")
+        self.pause(now)
+        self.resume(task, now)

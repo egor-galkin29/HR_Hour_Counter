@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Self
 
-from hr_hour_counter.models import Employee, Task, WorkSegment
+from hr_hour_counter.models import Employee, Shift, Task, WorkSegment
 
 
 class ShiftStateError(Exception):
@@ -65,3 +65,11 @@ class ActiveShift:
 
         self.current_task = task
         self.current_start = now
+
+    def clock_out(self, now: datetime) -> Shift:
+        """Close the shift at `now` and return it as a finished Shift."""
+
+        if self.current_task is not None:
+            self.pause(now)
+
+        return Shift(employee=self.employee, segments=tuple(self.segments))

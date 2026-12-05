@@ -70,6 +70,16 @@ Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later 
 **Why:** all transition rules live in one readable class; records are mutable only while in progress and frozen once finished.
 **Rejected:** frozen state + pure functions (cleaner, but more boilerplate and forgetting `state = ...` silently loses an action); event log (already rejected in D3).
 
+### D15. Switching to the same task is allowed — Decided
+`switch_task()` to the task the employee is already on is not an error: it closes the current segment and opens a new one with the same task at the same moment. The CLI (roadmap step 5) will show a warning ("you are already on this task") instead of blocking the action.
+**Why:** it is harmless (pay is the same) and the employee is never blocked by an error for a simple action; user feedback belongs in the interface layer, not the model.
+**Trade-off accepted:** the shift may contain extra touching segments with the same task.
+**Rejected:** raising `ValueError` (cleaner data, but treats a harmless action as an error).
+
+### D16. Actions are atomic: validate first, then change state — Decided
+Every `ActiveShift` method does all checks that can fail before changing any field. Example: `switch_task()` checks the task type before closing the current segment, so a bad input never leaves the employee stuck on break.
+**Why:** an action either fully happens or doesn't happen at all; no half-finished state.
+
 ---
 
 ## Money, points and balance
@@ -121,3 +131,4 @@ Because breaks are unpaid, forgetting to resume costs nothing. A break longer th
 ## Planned later
 - Edit feature: after roadmap step 5 (CLI); edits to closed or paid weeks create correction adjustments rather than changing history
 - Auth: hashed PIN per employee (roadmap step 7)
+- CLI warning when switching to the task the employee is already on (D15)

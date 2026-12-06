@@ -80,6 +80,16 @@ Kept in one module (e.g. `seed_data.py`) so moving to `config/staff.toml` later 
 Every `ActiveShift` method does all checks that can fail before changing any field. Example: `switch_task()` checks the task type before closing the current segment, so a bad input never leaves the employee stuck on break.
 **Why:** an action either fully happens or doesn't happen at all; no half-finished state.
 
+### D17. A clocked-out `ActiveShift` rejects every action — Decided
+`ActiveShift` has a `closed` flag declared with `field(default=False, init=False)`, so nobody can create a shift that is already closed. `clock_out()` sets it only after the `Shift` was built successfully (atomic, D16). Every public method first calls the private helper `_require_open()`, which raises `ShiftStateError("Shift is already clocked out")`.
+**Why:** before this fix, a second `clock_out()` returned the same `Shift` again, so once saved the same hours would be paid twice; `pause()`, `resume()` and `switch_task()` also still worked. The class now protects itself instead of trusting the CLI (defense in depth).
+**Rejected:** clearing the state on clock-out (fails by accident, with the wrong error type and misleading messages); leaving it to the caller (one CLI bug means double pay).
+
+### D18. Forgotten clock-out while working: auto clock-out, flagged for review — Decided (threshold Open)
+If a work segment is still running longer than a configurable max shift length after clock-in (e.g. 12 h), the startup catch-up (D11) clocks the shift out at clock-in + max length and marks it as needing review. Payroll skips flagged shifts until a manager approves or edits them; the approval or edit is logged with a reason and timestamp (audit trail, D7).
+**Why:** nobody is paid for hours they didn't work, nothing is changed silently, and every correction is traceable.
+**Rejected:** plain auto clock-out (pays up to the limit even if the employee left early); blocking the next clock-in until the employee enters the real end time (relies on honesty and blocks work).
+**When:** the auto clock-out is built in roadmap step 4 (it needs storage); the manager review comes with the edit feature.
 ---
 
 ## Money, points and balance
@@ -108,7 +118,7 @@ When the program starts, it finds every finished week that hasn't been closed ye
 - converts that week's points into a money penalty `Adjustment` with a reason (e.g. "week of Nov 9: 6 pts → −$10"),
 - stores a `WeekClose` record so the same week is never closed twice (idempotent: running it again changes nothing).
 
-The same catch-up step applies the break → clock-out rule (D10).
+The same catch-up step applies the break → clock-out rule (D10) and the forgotten clock-out rule (D18).
 **Why:** payroll history must not change when the rules config changes later; gives a real audit trail.
 **Rejected:** computing penalties on the fly every time (simpler, but editing the rules would silently rewrite past weeks).
 
@@ -121,10 +131,22 @@ Because breaks are unpaid, forgetting to resume costs nothing. A break longer th
 
 ---
 
+## Configuration
+
+### D19. Rules config is a TOML file read with `tomllib` — Decided
+Rule settings (penalty threshold and amounts from D8, the thresholds from D10 and D18, later bonus rules) live in one TOML file, e.g. `config/rules.toml`, read with Python's built-in `tomllib`.
+- Money is read with `parse_float=Decimal`, so it never passes through `float`.
+- The loaded config is validated like any other input (types, no negative amounts, required keys present); a bad config stops the program with a clear error instead of running with wrong rules.
+
+**Why:** no new dependency (built into Python 3.11+); comments can explain each number (useful for audits); same format as `pyproject.toml`. The program only reads its rules, so `tomllib` being read-only is fine.
+**Rejected:** JSON (no comments; used for storage instead, D2); YAML (needs PyYAML, loose syntax surprises such as `no` becoming `false`).
+
+---
+
 ## Open decisions
 - Penalty threshold, base penalty, per-extra-point rate
 - Break → clock-out threshold
-- Forgotten clock-out while a work segment is still running (D10 only covers breaks; per D12 this is handled in the timekeeping layer)
+- Max shift length for the auto clock-out (D18)
 - Overtime (postponed)
 - "Minimum 1 hour paid" rule: per shift, per day or per pay period? Keep configurable
 
@@ -132,3 +154,4 @@ Because breaks are unpaid, forgetting to resume costs nothing. A break longer th
 - Edit feature: after roadmap step 5 (CLI); edits to closed or paid weeks create correction adjustments rather than changing history
 - Auth: hashed PIN per employee (roadmap step 7)
 - CLI warning when switching to the task the employee is already on (D15)
+- Manager review of auto-clocked-out shifts (D18): together with the edit feature

@@ -2,7 +2,7 @@
 
 A Python app that tracks employee work hours by task, with a bonus and penalty system.
 
-> 🚧 **Work in progress.** Currently building: time entries (clock in/out).
+> 🚧 **Work in progress.** Currently building: bonus and penalty rules engine.
 
 ## Implemented so far
 - **`Task` model**: a task with a name and its own hourly pay rate.
@@ -39,7 +39,7 @@ A Python app that tracks employee work hours by task, with a bonus and penalty s
   - `clock_out()` ends the shift and returns a finished `Shift`. Clocking out on a
     break ends the shift when the break started (breaks are unpaid).
   - Invalid actions (e.g. pausing while on break) raise `ShiftStateError`; bad input
-    never leaves a half-finished state.
+    never leaves a half-finished state; any action after clock-out raises `ShiftStateError`
 
 ## Planned features
 - Pay per task, calculated per minute with `Decimal` (no floating-point money errors)
@@ -53,7 +53,7 @@ Python 3.12+ · pytest · ruff · SQLite (planned)
 
 ## Roadmap
 - [x] Data models and hour calculation (`Task`, `WorkSegment`, `Employee`, `Shift`)
-- [ ] Time entries (start/stop, tasks) *(in progress: `ActiveShift` done)*
+- [x] Time entries (start/stop, tasks): `ActiveShift` state machine
 - [ ] Bonus and penalty rules engine
 - [ ] Local persistence + repository interface
 - [ ] CLI + reports

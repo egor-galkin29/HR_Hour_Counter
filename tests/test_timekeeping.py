@@ -23,6 +23,7 @@ def test_clock_in_start_working() -> None:
     assert active.current_task == TASK
     assert active.current_start == NINE_AM
     assert active.segments == []
+    assert not active.closed
 
 
 def test_active_shift_rejects_non_employee() -> None:
@@ -78,6 +79,13 @@ def test_pause_closes_segment_and_goes_on_break() -> None:
     assert segment.end == NOON
 
 
+def test_pause_rejects_after_clock_out() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, NINE_AM)
+    active.clock_out(TEN_AM)
+    with pytest.raises(ShiftStateError):
+        active.pause(TEN_AM)
+
+
 def test_active_shift_rejects_pause_while_on_break() -> None:
     active = ActiveShift(employee=EMPLOYEE, current_task=None, current_start=None)
     with pytest.raises(ShiftStateError):
@@ -131,6 +139,13 @@ def test_resume_rejects_now_before_end() -> None:
     assert active.current_start is None
 
 
+def test_resume_rejects_after_clock_out() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    active.clock_out(NINE_AM)
+    with pytest.raises(ShiftStateError):
+        active.resume(TASK, NINE_AM)
+
+
 def test_clock_out_while_working() -> None:
     active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
     clock_out = active.clock_out(NOON)
@@ -162,6 +177,15 @@ def test_clock_out_rejects_now_before_current_start() -> None:
     active = ActiveShift.clock_in(EMPLOYEE, TASK, NINE_AM)
     with pytest.raises(ValueError):
         active.clock_out(EIGHT_AM)
+    assert not active.closed
+    assert active.current_task == TASK
+
+
+def test_clock_out_rejects_end_shift_twice() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, NINE_AM)
+    active.clock_out(TEN_AM)
+    with pytest.raises(ShiftStateError):
+        active.clock_out(TEN_AM)
 
 
 def test_switch_task_while_working() -> None:
@@ -187,6 +211,7 @@ def test_switch_task_rejects_non_task() -> None:
         active.switch_task("x", TEN_AM)
     assert active.current_task == TASK
     assert len(active.segments) == 0
+    assert not active.closed
 
 
 def test_switch_task_rejects_now_before_current_start() -> None:
@@ -201,3 +226,10 @@ def test_switch_task_allows_same_task() -> None:
     assert len(active.segments) == 1
     assert active.current_task == TASK
     assert active.current_start == TEN_AM
+
+
+def test_switch_task_rejects_after_clock_out() -> None:
+    active = ActiveShift.clock_in(EMPLOYEE, TASK, EIGHT_AM)
+    active.clock_out(NINE_AM)
+    with pytest.raises(ShiftStateError):
+        active.switch_task(OTHER_TASK, NINE_AM)

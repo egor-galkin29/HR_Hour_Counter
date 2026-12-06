@@ -17,6 +17,7 @@ class ActiveShift:
     current_task: Task | None
     current_start: datetime | None
     segments: list[WorkSegment] = field(default_factory=list)
+    closed: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         """Validate field types, timezone, and that task and start are set together."""
@@ -42,6 +43,7 @@ class ActiveShift:
     def pause(self, now: datetime) -> None:
         """Close the running segment at now and go on break."""
 
+        self._require_open()
         if self.current_task is None:
             raise ShiftStateError("Cannot pause: already on break")
         segment = WorkSegment(task=self.current_task, start=self.current_start, end=now)
@@ -52,6 +54,7 @@ class ActiveShift:
     def resume(self, task: Task, now: datetime) -> None:
         """Open new segment at now and leave the break."""
 
+        self._require_open()
         if self.current_start is not None:
             raise ShiftStateError("Cannot resume: already working")
         if not isinstance(task, Task):
@@ -69,16 +72,26 @@ class ActiveShift:
     def clock_out(self, now: datetime) -> Shift:
         """Close the shift at `now` and return it as a finished Shift."""
 
+        self._require_open()
         if self.current_task is not None:
             self.pause(now)
-
-        return Shift(employee=self.employee, segments=tuple(self.segments))
+        shift = Shift(employee=self.employee, segments=tuple(self.segments))
+        self.closed = True
+        return shift
 
     def switch_task(self, task: Task, now: datetime) -> None:
         """Close the current segment at `now` and start a new one on `task`."""
+
+        self._require_open()
         if self.current_task is None:
             raise ShiftStateError("Must be working before switching tasks")
         if not isinstance(task, Task):
             raise TypeError("'task' must be type Task")
         self.pause(now)
         self.resume(task, now)
+
+    def _require_open(self) -> None:
+        """Raise ShiftStateError if the shift is already clocked out."""
+
+        if self.closed:
+            raise ShiftStateError("Shift is already clocked out")
